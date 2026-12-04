@@ -1,35 +1,34 @@
-
-import { useState } from 'react'
-import type { TransactionSortOption } from '../types/transactions'
+import { useState } from "react";
+import type { TransactionSortOption } from "../types/transactions";
 
 type TransactionSortMenuProps = {
-  selectedSort: TransactionSortOption
-  onSortChange: (value: TransactionSortOption) => void
-}
+  selectedSort: TransactionSortOption;
+  onSortChange: (value: TransactionSortOption) => void;
+};
 
 function TransactionSortMenu({
   selectedSort,
   onSortChange,
 }: TransactionSortMenuProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(false);
 
   const sortOptions: {
-    value: TransactionSortOption
-    label: string
+    value: TransactionSortOption;
+    label: string;
   }[] = [
-    { value: 'newest', label: 'Newest First' },
-    { value: 'oldest', label: 'Oldest First' },
-    { value: 'highest', label: 'Highest Amount' },
-    { value: 'lowest', label: 'Lowest Amount' },
-  ]
+    { value: "newest", label: "Newest First" },
+    { value: "oldest", label: "Oldest First" },
+    { value: "highest", label: "Highest Amount" },
+    { value: "lowest", label: "Lowest Amount" },
+  ];
 
   const selectedLabel =
-    sortOptions.find((option) => option.value === selectedSort)
-      ?.label ?? 'Newest First'
+    sortOptions.find((option) => option.value === selectedSort)?.label ??
+    "Newest First";
 
   function handleSortChange(value: TransactionSortOption) {
-    onSortChange(value)
-    setIsOpen(false)
+    onSortChange(value);
+    setIsOpen(false);
   }
 
   return (
@@ -60,18 +59,14 @@ function TransactionSortMenu({
 
         <svg
           className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${
-            isOpen ? 'rotate-180' : ''
+            isOpen ? "rotate-180" : ""
           }`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
           strokeWidth="1.8"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="m6 9 6 6 6-6"
-          />
+          <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
         </svg>
       </button>
 
@@ -88,8 +83,8 @@ function TransactionSortMenu({
               onClick={() => handleSortChange(option.value)}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
                 selectedSort === option.value
-                  ? 'bg-indigo-50 font-semibold text-indigo-600'
-                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  ? "bg-indigo-50 font-semibold text-indigo-600"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
               {option.label}
@@ -114,7 +109,7 @@ function TransactionSortMenu({
         </div>
       )}
     </div>
-  )
+  );
 }
 
-export default TransactionSortMenu
+export default TransactionSortMenu;

@@ -1,148 +1,153 @@
-
-import { useState, useEffect } from 'react'
-import AddTransactionModal from './features/transactions/AddTransactionModal'
-import BusinessCard from './components/BusinessCard'
-import SummaryCard from './components/SummaryCard'
-import TransactionList from './components/TransactionList'
-import MonthSelector from './components/MonthSelector'
-import TransactionFilters from './components/TransactionFilters'
-import TransactionSortMenu from './components/TransactionSortMenu'
-import Toast, { type ToastType } from './components/Toast'
-import type { Transaction, BusinessName, TransactionType, TransactionCategory, TransactionSortOption } from './types/transactions'
+import { useState, useEffect } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./lib/supabase";
+import Auth from "./auth/Auth";
+import AddTransactionModal from "./features/transactions/AddTransactionModal";
+import BusinessCard from "./components/BusinessCard";
+import SummaryCard from "./components/SummaryCard";
+import TransactionList from "./components/TransactionList";
+import MonthSelector from "./components/MonthSelector";
+import TransactionFilters from "./components/TransactionFilters";
+import TransactionSortMenu from "./components/TransactionSortMenu";
+import Toast, { type ToastType } from "./components/Toast";
+import type {
+  Transaction,
+  BusinessName,
+  TransactionType,
+  TransactionCategory,
+  TransactionSortOption,
+} from "./types/transactions";
 import {
   getMonthlyTransactions,
   calculateIncome,
   calculateExpenses,
   calculateProfit,
-} from './utils/transactionUtils'
-import { getPreviousMonth, getNextMonth } from './utils/dateUtils'
-import './App.css'
+} from "./utils/transactionUtils";
+import { getPreviousMonth, getNextMonth } from "./utils/dateUtils";
+import "./App.css";
 
 function App() {
-
+  const [session, setSession] = useState<Session | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     try {
-      const savedTransactions = localStorage.getItem('biztrack-transactions')
+      const savedTransactions = localStorage.getItem("biztrack-transactions");
 
-      return savedTransactions ? JSON.parse(savedTransactions) as Transaction[] : []
+      return savedTransactions
+        ? (JSON.parse(savedTransactions) as Transaction[])
+        : [];
     } catch {
-      return []
+      return [];
     }
-  })
+  });
 
-  const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false)
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null)
+  const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
 
-  const [selectedBusiness, setSelectedBusiness] = useState<BusinessName | 'All Businesses'>('All Businesses')
+  const [selectedBusiness, setSelectedBusiness] = useState<
+    BusinessName | "All Businesses"
+  >("All Businesses");
 
-  const [searchTerm, setSearchTerm] = useState('')
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const [selectedType, setSelectedType] = useState<TransactionType | 'all'>('all')
+  const [selectedType, setSelectedType] = useState<TransactionType | "all">(
+    "all",
+  );
 
-  const [selectedCategory, setSelectedCategory] = useState<TransactionCategory | 'all'>('all')
+  const [selectedCategory, setSelectedCategory] = useState<
+    TransactionCategory | "all"
+  >("all");
 
   const [selectedMonth, setSelectedMonth] = useState(() => {
-    return new Date().toISOString().slice(0, 7)
-  })
+    return new Date().toISOString().slice(0, 7);
+  });
 
-  const [selectedSort, setSelectedSort] = useState<TransactionSortOption>('newest')
+  const [selectedSort, setSelectedSort] =
+    useState<TransactionSortOption>("newest");
 
   const [toast, setToast] = useState<{
-    message: string
-    type: ToastType
-  } | null>(null)
+    message: string;
+    type: ToastType;
+  } | null>(null);
 
-  const currentMonth = selectedMonth
+  const currentMonth = selectedMonth;
 
   const handlePreviousMonth = () => {
-    setSelectedMonth((previousMonth) =>
-      getPreviousMonth(previousMonth),
-    )
-  }
+    setSelectedMonth((previousMonth) => getPreviousMonth(previousMonth));
+  };
 
   const handleNextMonth = () => {
-    setSelectedMonth((previousMonth) =>
-      getNextMonth(previousMonth),
-    )
-  }
+    setSelectedMonth((previousMonth) => getNextMonth(previousMonth));
+  };
 
   const businessTransactions =
-    selectedBusiness === 'All Businesses'
+    selectedBusiness === "All Businesses"
       ? transactions
       : transactions.filter(
           (transaction) => transaction.business === selectedBusiness,
-        )
+        );
 
   const monthlyTransactions = getMonthlyTransactions(
     businessTransactions,
     currentMonth,
-  )
+  );
 
-  const filteredTransactions = monthlyTransactions.filter(
-    (transaction) => {
-      const matchesSearch = transaction.description
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase())
+  const filteredTransactions = monthlyTransactions.filter((transaction) => {
+    const matchesSearch = transaction.description
+      .toLowerCase()
+      .includes(searchTerm.toLowerCase());
 
-      const matchesType =
-        selectedType === 'all' ||
-        transaction.type === selectedType
+    const matchesType =
+      selectedType === "all" || transaction.type === selectedType;
 
-      const matchesCategory =
-        selectedCategory === 'all' ||
-        transaction.category === selectedCategory
+    const matchesCategory =
+      selectedCategory === "all" || transaction.category === selectedCategory;
 
-      return (
-        matchesSearch &&
-        matchesType &&
-        matchesCategory
-      )
-    },
-  )
+    return matchesSearch && matchesType && matchesCategory;
+  });
 
-  const sortedTransactions = [...filteredTransactions].sort(
-    (a, b) => {
-      switch (selectedSort) {
-        case 'newest':
-          return (
-            new Date(b.date).getTime() -
-            new Date(a.date).getTime()
-          )
+  const sortedTransactions = [...filteredTransactions].sort((a, b) => {
+    switch (selectedSort) {
+      case "newest":
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
 
-        case 'oldest':
-          return (
-            new Date(a.date).getTime() -
-            new Date(b.date).getTime()
-          )
+      case "oldest":
+        return new Date(a.date).getTime() - new Date(b.date).getTime();
 
-        case 'highest':
-          return b.amount - a.amount
+      case "highest":
+        return b.amount - a.amount;
 
-        case 'lowest':
-          return a.amount - b.amount
+      case "lowest":
+        return a.amount - b.amount;
 
-        default:
-          return 0
-      }
-    },
-  )
+      default:
+        return 0;
+    }
+  });
 
+  const monthlyIncome = calculateIncome(filteredTransactions);
 
-  const monthlyIncome = calculateIncome(filteredTransactions)
+  const monthlyExpenses = calculateExpenses(filteredTransactions);
 
-  const monthlyExpenses = calculateExpenses(filteredTransactions)
-
-  const monthlyProfit = calculateProfit(
-    monthlyIncome,
-    monthlyExpenses,
-  )
+  const monthlyProfit = calculateProfit(monthlyIncome, monthlyExpenses);
 
   useEffect(() => {
-    localStorage.setItem(
-      'biztrack-transactions',
-      JSON.stringify(transactions),
-    )
-  }, [transactions])
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("biztrack-transactions", JSON.stringify(transactions));
+  }, [transactions]);
 
   function handleSaveTransaction(transaction: Transaction) {
     if (editingTransaction) {
@@ -150,54 +155,64 @@ function App() {
         currentTransactions.map((item) =>
           item.id === transaction.id ? transaction : item,
         ),
-      )
+      );
 
       setToast({
-        message: 'Transaction updated successfully!',
-        type: 'success',
-      })
+        message: "Transaction updated successfully!",
+        type: "success",
+      });
     } else {
       setTransactions((currentTransactions) => [
         ...currentTransactions,
         transaction,
-      ])
+      ]);
 
       setToast({
-        message: 'Transaction added successfully!',
-        type: 'success',
-      })
+        message: "Transaction added successfully!",
+        type: "success",
+      });
     }
 
-    setIsTransactionModalOpen(false)
-    setEditingTransaction(null)
+    setIsTransactionModalOpen(false);
+    setEditingTransaction(null);
   }
 
   function handleDeleteTransaction(id: string) {
     setTransactions((currentTransactions) =>
-      currentTransactions.filter(
-        (transaction) => transaction.id !== id,
-      ),
-    )
+      currentTransactions.filter((transaction) => transaction.id !== id),
+    );
 
     setToast({
-      message: 'Transaction deleted successfully!',
-      type: 'success',
-    })
+      message: "Transaction deleted successfully!",
+      type: "success",
+    });
   }
 
   function handleEditTransaction(transaction: Transaction) {
-    setEditingTransaction(transaction)
-    setIsTransactionModalOpen(true)
+    setEditingTransaction(transaction);
+    setIsTransactionModalOpen(true);
   }
 
   function handleClearFilters() {
-    setSearchTerm('')
-    setSelectedType('all')
-    setSelectedCategory('all')
+    setSearchTerm("");
+    setSelectedType("all");
+    setSelectedCategory("all");
   }
 
   function handleCloseToast() {
-    setToast(null)
+    setToast(null);
+  }
+
+  async function handleSignOut() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Sign out failed:", error.message);
+    }
+  }
+
+  if (!session) {
+    return <Auth />;
   }
 
   return (
@@ -221,10 +236,10 @@ function App() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {selectedBusiness !== 'All Businesses' && (
+          {selectedBusiness !== "All Businesses" && (
             <button
               type="button"
-              onClick={() => setSelectedBusiness('All Businesses')}
+              onClick={() => setSelectedBusiness("All Businesses")}
               className="whitespace-nowrap rounded-full border border-indigo-100 bg-indigo-50 px-4 py-2.5 text-[13px] font-semibold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer"
             >
               ← All Businesses
@@ -237,14 +252,21 @@ function App() {
           >
             + Add Transaction
           </button>
+
+          <button
+            onClick={handleSignOut}
+            className="rounded-lg bg-red-600 px-4 py-2 text-white"
+          >
+            Sign Out
+          </button>
         </div>
       </header>
 
       <main>
         <section className="mb-9 md:mb-11">
           <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
-            {selectedBusiness === 'All Businesses'
-              ? 'Monthly Overview'
+            {selectedBusiness === "All Businesses"
+              ? "Monthly Overview"
               : `Monthly ${selectedBusiness} Overview`}
           </h2>
           <p className="mb-6 mt-2 text-sm leading-relaxed text-slate-500">
@@ -257,7 +279,7 @@ function App() {
             onNextMonth={handleNextMonth}
           />
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <SummaryCard
               title="Monthly Income"
               amount={monthlyIncome}
@@ -270,11 +292,13 @@ function App() {
               type="expense"
             />
 
-            <SummaryCard
-              title="Net Profit / Loss"
-              amount={monthlyProfit}
-              type="profit"
-            />
+            <div className="md:col-span-2">
+              <SummaryCard
+                title="Net Profit / Loss"
+                amount={monthlyProfit}
+                type="profit"
+              />
+            </div>
           </div>
         </section>
 
@@ -290,22 +314,22 @@ function App() {
             <BusinessCard
               name="SunBliz"
               description="Dessert Business"
-              onClick={() => setSelectedBusiness('SunBliz')}
-              isSelected={selectedBusiness === 'SunBliz'}
+              onClick={() => setSelectedBusiness("SunBliz")}
+              isSelected={selectedBusiness === "SunBliz"}
             />
 
             <BusinessCard
               name="GiftSo"
               description="Gifting & Korean Products"
-              onClick={() => setSelectedBusiness('GiftSo')}
-              isSelected={selectedBusiness === 'GiftSo'}
+              onClick={() => setSelectedBusiness("GiftSo")}
+              isSelected={selectedBusiness === "GiftSo"}
             />
 
             <BusinessCard
               name="BG Traders"
               description="Retail Business"
-              onClick={() => setSelectedBusiness('BG Traders')}
-              isSelected={selectedBusiness === 'BG Traders'}
+              onClick={() => setSelectedBusiness("BG Traders")}
+              isSelected={selectedBusiness === "BG Traders"}
             />
           </div>
         </section>
@@ -336,24 +360,26 @@ function App() {
             onClear={handleClearFilters}
           />
 
-          <TransactionList transactions={sortedTransactions} onDelete={handleDeleteTransaction} onEdit={handleEditTransaction}/>
+          <TransactionList
+            transactions={sortedTransactions}
+            onDelete={handleDeleteTransaction}
+            onEdit={handleEditTransaction}
+          />
         </section>
-      
       </main>
 
       <AddTransactionModal
-        key={editingTransaction?.id ?? 'new-transaction'}
+        key={editingTransaction?.id ?? "new-transaction"}
         isOpen={isTransactionModalOpen}
         onClose={() => {
-          setIsTransactionModalOpen(false)
-          setEditingTransaction(null)
+          setIsTransactionModalOpen(false);
+          setEditingTransaction(null);
         }}
         onSave={handleSaveTransaction}
         editingTransaction={editingTransaction}
       />
     </div>
-  )
+  );
 }
 
-
-export default App
+export default App;
