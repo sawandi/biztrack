@@ -17,34 +17,88 @@ function MonthSelector({
     year: 'numeric',
   })
 
-  const currentMonth = new Date().toISOString().slice(0, 7)
+  const now = new Date()
+  const currentMonth = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+  ].join('-')
 
-  const isCurrentMonth = selectedMonth >= currentMonth
+  const isCurrentMonth = selectedMonth === currentMonth
+  const isFutureMonth = selectedMonth >= currentMonth
 
   return (
-    <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-      <button
-        type="button"
-        onClick={onPreviousMonth}
-        className="cursor-pointer rounded-lg p-2 text-indigo-600 transition hover:bg-indigo-50"
-        aria-label="Previous month"
-      >
-        ←
-      </button>
+    <div className="flex w-full items-center justify-between gap-3">
+      {/* Month information */}
+      <div className="flex items-center gap-2">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E9ECF5] text-[#53618A]">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-5 w-5"
+          >
+            <rect x="3" y="4" width="18" height="17" rx="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" />
+          </svg>
+        </div>
 
-      <h3 className="text-base font-semibold text-gray-800">
-        {formattedMonth}
-      </h3>
+        <div>
+          <div className="text-sm font-semibold text-[#303D63]">
+            {formattedMonth}
+          </div>
 
-      <button
-        type="button"
-        onClick={onNextMonth}
-        className="cursor-pointer rounded-lg p-2 text-indigo-600 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-30"
-        aria-label="Next month"
-        disabled = {isCurrentMonth}
-      >
-        →
-      </button>
+          {isCurrentMonth && (
+            <span className="mt-0.5 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+              Current
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation arrows */}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          onClick={onPreviousMonth}
+          aria-label="Previous month"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#53618A] transition hover:bg-[#E9ECF5]"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-5 w-5"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={onNextMonth}
+          aria-label="Next month"
+          disabled={isFutureMonth}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#53618A] transition hover:bg-[#E9ECF5] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-5 w-5"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
     </div>
   )
 }

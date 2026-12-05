@@ -244,7 +244,7 @@ function App() {
   }
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[1200px] px-5 py-7 md:px-8 md:py-10">
+    <div className="min-h-screen w-full px-4 sm:px-6 lg:px-8 2xl:px-10 px-5 py-7 md:px-8 md:py-10">
       {toast && (
         <Toast
           message={toast.message}
@@ -252,38 +252,49 @@ function App() {
           onClose={handleCloseToast}
         />
       )}
-      <header className="mb-11 flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight text-indigo-600">
-            BizTrack
-          </h1>
 
-          <p className="mt-2 text-[15px] text-slate-500">
-            Business Finance Dashboard
-          </p>
+      <header className="mb-10 flex flex-col justify-between gap-6 rounded-2xl border border-indigo-900/20 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-900 px-6 py-6 text-white shadow-lg shadow-indigo-950/10 md:flex-row md:items-center">
+        {/* Brand */}
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-2xl font-bold text-white shadow-inner">
+            B
+          </div>
+
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-white">
+              BizTrack
+            </h1>
+            <p className="mt-1 text-xs font-medium uppercase tracking-wider text-indigo-200">
+              Business Finance Management
+            </p>
+          </div>
         </div>
 
+        {/* Actions */}
         <div className="flex flex-wrap items-center gap-3">
           {selectedBusiness !== "All Businesses" && (
             <button
               type="button"
               onClick={() => setSelectedBusiness("All Businesses")}
-              className="whitespace-nowrap rounded-full border border-indigo-100 bg-indigo-50 px-4 py-2.5 text-[13px] font-semibold text-indigo-700 transition hover:bg-indigo-100 cursor-pointer"
+              className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
             >
               ← All Businesses
             </button>
           )}
 
           <button
-            className="rounded-lg bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 cursor-pointer"
+            type="button"
             onClick={() => setIsTransactionModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-950 shadow-md transition hover:bg-indigo-50 active:scale-[0.98]"
           >
-            + Add Transaction
+            <span className="text-lg leading-none">+</span>
+            Add Transaction
           </button>
 
           <button
+            type="button"
             onClick={handleSignOut}
-            className="rounded-lg bg-red-600 px-4 py-2 text-white"
+            className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:border-red-300/40 hover:bg-red-500/20"
           >
             Sign Out
           </button>
@@ -297,17 +308,20 @@ function App() {
               ? "Monthly Overview"
               : `Monthly ${selectedBusiness} Overview`}
           </h2>
-          <p className="mb-6 mt-2 text-sm leading-relaxed text-slate-500">
+
+          <p className="mt-2 text-sm leading-relaxed text-slate-500">
             Your business performance at a glance.
           </p>
 
-          <MonthSelector
-            selectedMonth={selectedMonth}
-            onPreviousMonth={handlePreviousMonth}
-            onNextMonth={handleNextMonth}
-          />
+          <div className="mt-5 mb-6 w-full">
+            <MonthSelector
+              selectedMonth={selectedMonth}
+              onPreviousMonth={handlePreviousMonth}
+              onNextMonth={handleNextMonth}
+            />
+          </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <SummaryCard
               title="Monthly Income"
               amount={monthlyIncome}
@@ -320,13 +334,11 @@ function App() {
               type="expense"
             />
 
-            <div className="md:col-span-2">
-              <SummaryCard
-                title="Net Profit / Loss"
-                amount={monthlyProfit}
-                type="profit"
-              />
-            </div>
+            <SummaryCard
+              title="Net Profit / Loss"
+              amount={monthlyProfit}
+              type="profit"
+            />
           </div>
 
           <div className="mt-6">
