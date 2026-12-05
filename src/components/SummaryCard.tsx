@@ -165,7 +165,7 @@ function SummaryCard({ title, amount, type }: SummaryCardProps) {
         )}
 
         <h3
-          className={`break-words text-2xl font-bold tracking-tight ${
+          className={`min-w-0 whitespace-nowrap text-xl font-bold tracking-tight sm:text-2xl ${
             type === "profit"
               ? isLoss
                 ? "text-red-300"
