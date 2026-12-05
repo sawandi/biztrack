@@ -9,6 +9,7 @@ import TransactionList from "./components/TransactionList";
 import MonthSelector from "./components/MonthSelector";
 import TransactionFilters from "./components/TransactionFilters";
 import TransactionSortMenu from "./components/TransactionSortMenu";
+import IncomeExpenseChart from "./components/IncomeExpenseChart";
 import Toast, { type ToastType } from "./components/Toast";
 import type {
   Transaction,
@@ -91,6 +92,33 @@ function App() {
     businessTransactions,
     currentMonth,
   );
+
+  const selectedDate = new Date(`${currentMonth}-01`);
+
+  const daysInMonth = new Date(
+    selectedDate.getFullYear(),
+    selectedDate.getMonth() + 1,
+    0,
+  ).getDate();
+
+  const chartData = Array.from({ length: daysInMonth }, (_, index) => {
+    const day = index + 1;
+
+    const dailyTransactions = monthlyTransactions.filter(
+      (transaction) => new Date(transaction.date).getDate() === day,
+    );
+
+    return {
+      day: String(day),
+      income: dailyTransactions
+        .filter((transaction) => transaction.type === "income")
+        .reduce((total, transaction) => total + transaction.amount, 0),
+
+      expenses: dailyTransactions
+        .filter((transaction) => transaction.type === "expense")
+        .reduce((total, transaction) => total + transaction.amount, 0),
+    };
+  });
 
   const filteredTransactions = monthlyTransactions.filter((transaction) => {
     const matchesSearch = transaction.description
@@ -299,6 +327,10 @@ function App() {
                 type="profit"
               />
             </div>
+          </div>
+
+          <div className="mt-6">
+            <IncomeExpenseChart data={chartData} />
           </div>
         </section>
 
