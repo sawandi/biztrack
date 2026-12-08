@@ -1,113 +1,108 @@
-
-import { useState } from 'react'
-import Modal from '../../components/Modal'
+import { useState } from "react";
+import Modal from "../../components/Modal";
 import type {
-  BusinessName,
   Transaction,
   TransactionCategory,
   TransactionType,
-} from '../../types/transactions'
+} from "../../types/transactions";
+import type { Business } from "../../types/business";
 
 type AddTransactionModalProps = {
-  isOpen: boolean
-  onClose: () => void
-  onSave: (transaction: Transaction) => void
-  editingTransaction?: Transaction | null
-}
-
-const businesses: BusinessName[] = [
-  'SunBliz',
-  'GiftSo',
-  'BG Traders',
-]
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (transaction: Transaction) => void;
+  businesses: Business[];
+  editingTransaction?: Transaction | null;
+};
 
 const categories: TransactionCategory[] = [
-  'Sales',
-  'Supplies',
-  'Packaging',
-  'Delivery',
-  'Other',
-]
+  "Sales",
+  "Supplies",
+  "Packaging",
+  "Delivery",
+  "Other",
+];
 
 const fieldClassName =
-  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#64739B] focus:ring-4 focus:ring-[#465580]/10'
+  "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-[#64739B] focus:ring-4 focus:ring-[#465580]/10";
 
-const labelClassName =
-  'mb-2 block text-sm font-semibold text-slate-700'
+const labelClassName = "mb-2 block text-sm font-semibold text-slate-700";
 
 function AddTransactionModal({
   isOpen,
   onClose,
   onSave,
+  businesses,
   editingTransaction,
 }: AddTransactionModalProps) {
-  const [business, setBusiness] = useState<BusinessName>(
-    editingTransaction?.business ?? 'SunBliz',
-  )
+  const [businessId, setBusinessId] = useState(
+    editingTransaction?.business_id ?? businesses[0]?.id ?? "",
+  );
 
   const [type, setType] = useState<TransactionType>(
-    editingTransaction?.type ?? 'income',
-  )
+    editingTransaction?.type ?? "income",
+  );
 
   const [amount, setAmount] = useState(
-    editingTransaction ? String(editingTransaction.amount) : '',
-  )
+    editingTransaction ? String(editingTransaction.amount) : "",
+  );
 
   const [category, setCategory] = useState<TransactionCategory>(
-    editingTransaction?.category ?? 'Sales',
-  )
+    editingTransaction?.category ?? "Sales",
+  );
 
   const [date, setDate] = useState(
     editingTransaction?.date ?? new Date().toISOString().slice(0, 10),
-  )
+  );
 
   const [description, setDescription] = useState(
-    editingTransaction?.description ?? '',
-  )
+    editingTransaction?.description ?? "",
+  );
+
+  const selectedBusiness = businesses.find(
+    (business) => business.id === businessId,
+  );
 
   function handleClose() {
-    setBusiness('SunBliz')
-    setType('income')
-    setAmount('')
-    setCategory('Sales')
-    setDate(new Date().toISOString().slice(0, 10))
-    setDescription('')
+    setBusinessId(businesses[0]?.id ?? "");
+    setType("income");
+    setAmount("");
+    setCategory("Sales");
+    setDate(new Date().toISOString().slice(0, 10));
+    setDescription("");
 
-    onClose()
+    onClose();
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+    event.preventDefault();
 
     const transaction: Transaction = {
       id: editingTransaction?.id ?? crypto.randomUUID(),
-      business,
+      business_id: businessId,
       type,
       amount: Number(amount),
       category,
       date,
       description: description.trim(),
-    }
+    };
 
-    onSave(transaction)
-    handleClose()
+    onSave(transaction);
+    handleClose();
   }
 
   return (
     <Modal
       isOpen={isOpen}
-      title={editingTransaction ? 'Edit Transaction' : 'Add Transaction'}
+      title={editingTransaction ? "Edit Transaction" : "Add Transaction"}
       description={
         editingTransaction
-          ? 'Update your transaction details.'
-          : 'Record income or an expense.'
+          ? "Update your transaction details."
+          : "Record income or an expense."
       }
       onClose={handleClose}
     >
-      <form
-        className="mt-6 flex flex-col gap-5"
-        onSubmit={handleSubmit}
-      >
+      <form className="mt-6 flex flex-col gap-5" onSubmit={handleSubmit}>
         {/* Business */}
         <div>
           <label htmlFor="transaction-business" className={labelClassName}>
@@ -117,16 +112,14 @@ function AddTransactionModal({
           <select
             id="transaction-business"
             name="business"
-            value={business}
-            onChange={(event) =>
-              setBusiness(event.target.value as BusinessName)
-            }
+            value={businessId}
+            onChange={(event) => setBusinessId(event.target.value)}
             required
             className={`${fieldClassName} cursor-pointer`}
           >
-            {businesses.map((item) => (
-              <option key={item} value={item}>
-                {item}
+            {businesses.map((business) => (
+              <option key={business.id} value={business.id}>
+                {business.name}
               </option>
             ))}
           </select>
@@ -134,19 +127,17 @@ function AddTransactionModal({
 
         {/* Transaction Type */}
         <div>
-          <label className={labelClassName}>
-            Transaction Type
-          </label>
+          <label className={labelClassName}>Transaction Type</label>
 
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => setType('income')}
-              aria-pressed={type === 'income'}
+              onClick={() => setType("income")}
+              aria-pressed={type === "income"}
               className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 transition-all duration-200 ${
-                type === 'income'
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700 shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-200 hover:bg-emerald-50/40'
+                type === "income"
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 shadow-sm"
+                  : "border-slate-200 bg-white text-slate-500 hover:border-emerald-200 hover:bg-emerald-50/40"
               }`}
             >
               <svg
@@ -166,12 +157,12 @@ function AddTransactionModal({
 
             <button
               type="button"
-              onClick={() => setType('expense')}
-              aria-pressed={type === 'expense'}
+              onClick={() => setType("expense")}
+              aria-pressed={type === "expense"}
               className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 transition-all duration-200 ${
-                type === 'expense'
-                  ? 'border-rose-300 bg-rose-50 text-rose-700 shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50/40'
+                type === "expense"
+                  ? "border-rose-300 bg-rose-50 text-rose-700 shadow-sm"
+                  : "border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50/40"
               }`}
             >
               <svg
@@ -194,12 +185,14 @@ function AddTransactionModal({
         {/* Amount */}
         <div>
           <label htmlFor="transaction-amount" className={labelClassName}>
-            Amount (LKR)
+            Amount ({selectedBusiness?.currency ?? "LKR"})
           </label>
 
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">
-              Rs.
+              {selectedBusiness?.currency === "LKR"
+                ? "Rs."
+                : (selectedBusiness?.currency ?? "LKR")}
             </span>
 
             <input
@@ -262,7 +255,8 @@ function AddTransactionModal({
         {/* Description */}
         <div>
           <label htmlFor="transaction-description" className={labelClassName}>
-            Description <span className="font-normal text-slate-400">(Optional)</span>
+            Description{" "}
+            <span className="font-normal text-slate-400">(Optional)</span>
           </label>
 
           <textarea
@@ -281,7 +275,7 @@ function AddTransactionModal({
           <button
             type="button"
             onClick={handleClose}
-            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 cursor-pointer"
           >
             Cancel
           </button>
@@ -290,12 +284,12 @@ function AddTransactionModal({
             type="submit"
             className="cursor-pointer rounded-xl bg-gradient-to-r from-[#303D63] to-[#53618A] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:from-[#263252] hover:to-[#465580] hover:shadow-md"
           >
-            {editingTransaction ? 'Update Transaction' : 'Save Transaction'}
+            {editingTransaction ? "Update Transaction" : "Save Transaction"}
           </button>
         </div>
       </form>
     </Modal>
-  )
+  );
 }
 
-export default AddTransactionModal
+export default AddTransactionModal;

@@ -64,7 +64,7 @@ function MonthSelector({
           type="button"
           onClick={onPreviousMonth}
           aria-label="Previous month"
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#53618A] transition hover:bg-[#E9ECF5]"
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#53618A] transition hover:bg-[#E9ECF5] cursor-pointer"
         >
           <svg
             viewBox="0 0 24 24"

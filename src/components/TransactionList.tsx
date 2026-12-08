@@ -100,7 +100,7 @@ function TransactionList({
                   </td>
 
                   <td className="whitespace-nowrap px-5 py-4 text-sm font-semibold text-slate-800">
-                    {transaction.business}
+                    {transaction.business_id}
                   </td>
 
                   <td className="px-5 py-4">
@@ -214,7 +214,7 @@ function TransactionList({
           <button
             type="button"
             onClick={() => setTransactionToDelete(null)}
-            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 cursor-pointer"
           >
             Cancel
           </button>

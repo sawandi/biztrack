@@ -1,7 +1,4 @@
-
 export type TransactionType = 'income' | 'expense'
-
-export type BusinessName = 'SunBliz' | 'GiftSo' | 'BG Traders'
 
 export type TransactionCategory =
   | 'Sales'
@@ -12,7 +9,7 @@ export type TransactionCategory =
 
 export type Transaction = {
   id: string
-  business: BusinessName
+  business_id: string
   type: TransactionType
   amount: number
   category: TransactionCategory

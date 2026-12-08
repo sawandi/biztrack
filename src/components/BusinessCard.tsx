@@ -17,7 +17,7 @@ function BusinessCard({
       type="button"
       onClick={onClick}
       aria-pressed={isSelected}
-      className={`group relative w-full overflow-hidden rounded-2xl border p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg ${
+      className={`group relative w-full cursor-pointer overflow-hidden rounded-2xl border p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#465580]/20 ${
         isSelected
           ? 'border-[#53618A] bg-gradient-to-br from-[#F0F2F9] via-white to-[#E8ECF6] shadow-md shadow-[#39466F]/10'
           : 'border-slate-200/80 bg-white shadow-sm hover:border-[#AAB5D0]'

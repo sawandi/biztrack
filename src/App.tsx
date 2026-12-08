@@ -10,14 +10,16 @@ import MonthSelector from "./components/MonthSelector";
 import TransactionFilters from "./components/TransactionFilters";
 import TransactionSortMenu from "./components/TransactionSortMenu";
 import IncomeExpenseChart from "./components/IncomeExpenseChart";
+import AddBusinessModal from "./features/businesses/BusinessModal";
+import type { NewBusiness } from "./types/business";
 import Toast, { type ToastType } from "./components/Toast";
 import type {
   Transaction,
-  BusinessName,
   TransactionType,
   TransactionCategory,
   TransactionSortOption,
 } from "./types/transactions";
+import type { Business } from "./types/business";
 import {
   getMonthlyTransactions,
   calculateIncome,
@@ -25,10 +27,17 @@ import {
   calculateProfit,
 } from "./utils/transactionUtils";
 import { getPreviousMonth, getNextMonth } from "./utils/dateUtils";
+import {
+  getBusinesses,
+  addBusiness,
+} from "./features/businesses/businessService";
 import "./App.css";
+import AddBusinessCard from "./components/AddBusinessCard";
+import EmptyBusinessState from "./components/EmptyBusinessState";
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     try {
       const savedTransactions = localStorage.getItem("biztrack-transactions");
@@ -42,11 +51,12 @@ function App() {
   });
 
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
+  const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<Transaction | null>(null);
 
   const [selectedBusiness, setSelectedBusiness] = useState<
-    BusinessName | "All Businesses"
+    string | "All Businesses"
   >("All Businesses");
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -85,7 +95,7 @@ function App() {
     selectedBusiness === "All Businesses"
       ? transactions
       : transactions.filter(
-          (transaction) => transaction.business === selectedBusiness,
+          (transaction) => transaction.business_id === selectedBusiness,
         );
 
   const monthlyTransactions = getMonthlyTransactions(
@@ -174,8 +184,64 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!session) return;
+
+    let isActive = true;
+
+    async function fetchUserBusinesses() {
+      try {
+        const data = await getBusinesses();
+
+        if (isActive) {
+          setBusinesses(data);
+        }
+      } catch (error) {
+        if (isActive) {
+          console.error("Failed to load businesses:", error);
+        }
+      }
+    }
+
+    fetchUserBusinesses();
+
+    return () => {
+      isActive = false;
+    };
+  }, [session]);
+
+  useEffect(() => {
     localStorage.setItem("biztrack-transactions", JSON.stringify(transactions));
   }, [transactions]);
+
+  async function handleSaveBusiness(newBusiness: NewBusiness) {
+    try {
+      const createdBusiness = await addBusiness(newBusiness);
+
+      setBusinesses((currentBusinesses) => [
+        ...currentBusinesses,
+        createdBusiness,
+      ]);
+
+      setSelectedBusiness(createdBusiness.id);
+
+      setToast({
+        message: "Business added successfully!",
+        type: "success",
+      });
+
+      setIsBusinessModalOpen(false);
+    } catch (error) {
+      console.error("Failed to add business:", error);
+
+      setToast({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to add business. Please try again.",
+        type: "error",
+      });
+    }
+  }
 
   function handleSaveTransaction(transaction: Transaction) {
     if (editingTransaction) {
@@ -282,19 +348,21 @@ function App() {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsTransactionModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-950 shadow-md transition hover:bg-indigo-50 active:scale-[0.98]"
-          >
-            <span className="text-lg leading-none">+</span>
-            Add Transaction
-          </button>
+          {businesses.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIsTransactionModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-950 shadow-md transition hover:bg-indigo-50 active:scale-[0.98] cursor-pointer"
+            >
+              <span className="text-lg leading-none">+</span>
+              Add Transaction
+            </button>
+          )}
 
           <button
             type="button"
             onClick={handleSignOut}
-            className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:border-red-300/40 hover:bg-red-500/20"
+            className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:border-red-300/40 hover:bg-red-500/20 cursor-pointer"
           >
             Sign Out
           </button>
@@ -306,7 +374,11 @@ function App() {
           <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
             {selectedBusiness === "All Businesses"
               ? "Monthly Overview"
-              : `Monthly ${selectedBusiness} Overview`}
+              : `Monthly ${
+                  businesses.find(
+                    (business) => business.id === selectedBusiness,
+                  )?.name ?? "Business"
+                } Overview`}
           </h2>
 
           <p className="mt-2 text-sm leading-relaxed text-slate-500">
@@ -347,35 +419,35 @@ function App() {
         </section>
 
         <section className="mb-9 md:mb-11">
-          <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
-            Your Businesses
-          </h2>
-          <p className="mb-6 mt-2 text-sm leading-relaxed text-slate-500">
-            Select a business to view its finances.
-          </p>
+          <div className="mb-6">
+            <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
+              Your Businesses
+            </h2>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <BusinessCard
-              name="SunBliz"
-              description="Dessert Business"
-              onClick={() => setSelectedBusiness("SunBliz")}
-              isSelected={selectedBusiness === "SunBliz"}
-            />
-
-            <BusinessCard
-              name="GiftSo"
-              description="Gifting & Korean Products"
-              onClick={() => setSelectedBusiness("GiftSo")}
-              isSelected={selectedBusiness === "GiftSo"}
-            />
-
-            <BusinessCard
-              name="BG Traders"
-              description="Retail Business"
-              onClick={() => setSelectedBusiness("BG Traders")}
-              isSelected={selectedBusiness === "BG Traders"}
-            />
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Select a business to view its finances.
+            </p>
           </div>
+
+          {businesses.length > 0 ? (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              {businesses.map((business) => (
+                <BusinessCard
+                  key={business.id}
+                  name={business.name}
+                  description={business.description ?? ""}
+                  onClick={() => setSelectedBusiness(business.id)}
+                  isSelected={selectedBusiness === business.id}
+                />
+              ))}
+
+              <AddBusinessCard onClick={() => setIsBusinessModalOpen(true)} />
+            </div>
+          ) : (
+            <EmptyBusinessState
+              onAddBusiness={() => setIsBusinessModalOpen(true)}
+            />
+          )}
         </section>
 
         <section className="mb-9 md:mb-11">
@@ -412,6 +484,12 @@ function App() {
         </section>
       </main>
 
+      <AddBusinessModal
+        isOpen={isBusinessModalOpen}
+        onClose={() => setIsBusinessModalOpen(false)}
+        onSave={handleSaveBusiness}
+      />
+
       <AddTransactionModal
         key={editingTransaction?.id ?? "new-transaction"}
         isOpen={isTransactionModalOpen}
@@ -420,6 +498,7 @@ function App() {
           setEditingTransaction(null);
         }}
         onSave={handleSaveTransaction}
+        businesses={businesses}
         editingTransaction={editingTransaction}
       />
     </div>
