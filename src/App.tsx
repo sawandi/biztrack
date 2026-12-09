@@ -13,6 +13,7 @@ import IncomeExpenseChart from "./components/IncomeExpenseChart";
 import AddBusinessModal from "./features/businesses/BusinessModal";
 import EmptyBusinessState from "./components/EmptyBusinessState";
 import AddBusinessCard from "./components/AddBusinessCard";
+import LoadingScreen from "./components/LoadingScreen";
 import Toast, { type ToastType } from "./components/Toast";
 import type { NewBusiness } from "./types/business";
 import type {
@@ -43,6 +44,8 @@ import "./App.css";
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [isDashboardLoading, setIsDashboardLoading] = useState(true);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
 
@@ -166,17 +169,41 @@ function App() {
   const monthlyProfit = calculateProfit(monthlyIncome, monthlyExpenses);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    let isActive = true;
+
+    async function initializeAuth() {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (!isActive) return;
+
+      if (error) {
+        console.error("Failed to retrieve session:", error.message);
+      }
+
       setSession(data.session);
-    });
+      setIsAuthLoading(false);
+    }
+
+    initializeAuth();
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
+
+      if (session) {
+        setIsDashboardLoading(true);
+      } else {
+        setBusinesses([]);
+        setTransactions([]);
+        setIsDashboardLoading(false);
+      }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isActive = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -184,47 +211,42 @@ function App() {
 
     let isActive = true;
 
-    async function fetchUserBusinesses() {
+    async function fetchDashboardData() {
+      const minimumLoadingTime = new Promise((resolve) => {
+        setTimeout(resolve, 800);
+      });
+
       try {
-        const data = await getBusinesses();
+        const [businessData, transactionData] = await Promise.all([
+          getBusinesses(),
+          getTransactions(),
+        ]);
+
+        await minimumLoadingTime;
 
         if (isActive) {
-          setBusinesses(data);
+          setBusinesses(businessData);
+          setTransactions(transactionData);
         }
       } catch (error) {
+        await minimumLoadingTime;
+
         if (isActive) {
-          console.error("Failed to load businesses:", error);
+          console.error("Failed to load dashboard data:", error);
+
+          setToast({
+            message: "Failed to load your business data. Please try again.",
+            type: "error",
+          });
+        }
+      } finally {
+        if (isActive) {
+          setIsDashboardLoading(false);
         }
       }
     }
 
-    fetchUserBusinesses();
-
-    return () => {
-      isActive = false;
-    };
-  }, [session]);
-
-  useEffect(() => {
-    if (!session) return;
-
-    let isActive = true;
-
-    async function fetchUserTransactions() {
-      try {
-        const data = await getTransactions();
-
-        if (isActive) {
-          setTransactions(data);
-        }
-      } catch (error) {
-        if (isActive) {
-          console.error("Failed to load transactions:", error);
-        }
-      }
-    }
-
-    fetchUserTransactions();
+    fetchDashboardData();
 
     return () => {
       isActive = false;
@@ -365,8 +387,16 @@ function App() {
     }
   }
 
+  if (isAuthLoading) {
+    return <LoadingScreen />;
+  }
+
   if (!session) {
     return <Auth />;
+  }
+
+  if (isDashboardLoading) {
+    return <LoadingScreen />;
   }
 
   return (
