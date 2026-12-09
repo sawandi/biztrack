@@ -11,8 +11,10 @@ import TransactionFilters from "./components/TransactionFilters";
 import TransactionSortMenu from "./components/TransactionSortMenu";
 import IncomeExpenseChart from "./components/IncomeExpenseChart";
 import AddBusinessModal from "./features/businesses/BusinessModal";
-import type { NewBusiness } from "./types/business";
+import EmptyBusinessState from "./components/EmptyBusinessState";
+import AddBusinessCard from "./components/AddBusinessCard";
 import Toast, { type ToastType } from "./components/Toast";
+import type { NewBusiness } from "./types/business";
 import type {
   Transaction,
   TransactionType,
@@ -31,24 +33,18 @@ import {
   getBusinesses,
   addBusiness,
 } from "./features/businesses/businessService";
+import {
+  getTransactions,
+  addTransaction,
+  updateTransaction,
+  deleteTransaction,
+} from "./features/transactions/transactionService";
 import "./App.css";
-import AddBusinessCard from "./components/AddBusinessCard";
-import EmptyBusinessState from "./components/EmptyBusinessState";
 
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>(() => {
-    try {
-      const savedTransactions = localStorage.getItem("biztrack-transactions");
-
-      return savedTransactions
-        ? (JSON.parse(savedTransactions) as Transaction[])
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
@@ -210,8 +206,30 @@ function App() {
   }, [session]);
 
   useEffect(() => {
-    localStorage.setItem("biztrack-transactions", JSON.stringify(transactions));
-  }, [transactions]);
+    if (!session) return;
+
+    let isActive = true;
+
+    async function fetchUserTransactions() {
+      try {
+        const data = await getTransactions();
+
+        if (isActive) {
+          setTransactions(data);
+        }
+      } catch (error) {
+        if (isActive) {
+          console.error("Failed to load transactions:", error);
+        }
+      }
+    }
+
+    fetchUserTransactions();
+
+    return () => {
+      isActive = false;
+    };
+  }, [session]);
 
   async function handleSaveBusiness(newBusiness: NewBusiness) {
     try {
@@ -243,43 +261,85 @@ function App() {
     }
   }
 
-  function handleSaveTransaction(transaction: Transaction) {
-    if (editingTransaction) {
+  async function handleSaveTransaction(
+    transaction: Transaction,
+  ): Promise<void> {
+    try {
+      if (editingTransaction) {
+        // Update the existing transaction in Supabase
+        const updatedTransaction = await updateTransaction(transaction);
+
+        setTransactions((currentTransactions) =>
+          currentTransactions.map((item) =>
+            item.id === updatedTransaction.id ? updatedTransaction : item,
+          ),
+        );
+
+        setToast({
+          message: "Transaction updated successfully!",
+          type: "success",
+        });
+      } else {
+        // Insert a new transaction into Supabase
+        const newTransaction = await addTransaction({
+          business_id: transaction.business_id,
+          type: transaction.type,
+          amount: transaction.amount,
+          category: transaction.category,
+          date: transaction.date,
+          description: transaction.description,
+        });
+
+        setTransactions((currentTransactions) => [
+          ...currentTransactions,
+          newTransaction,
+        ]);
+
+        setToast({
+          message: "Transaction added successfully!",
+          type: "success",
+        });
+      }
+    } catch (error) {
+      console.error("Failed to save transaction:", error);
+
+      setToast({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to save transaction. Please try again.",
+        type: "error",
+      });
+
+      throw error;
+    }
+  }
+
+  async function handleDeleteTransaction(id: string): Promise<void> {
+    try {
+      // Delete the transaction from Supabase
+      await deleteTransaction(id);
+
+      // Update the dashboard after successful deletion
       setTransactions((currentTransactions) =>
-        currentTransactions.map((item) =>
-          item.id === transaction.id ? transaction : item,
-        ),
+        currentTransactions.filter((transaction) => transaction.id !== id),
       );
 
       setToast({
-        message: "Transaction updated successfully!",
+        message: "Transaction deleted successfully!",
         type: "success",
       });
-    } else {
-      setTransactions((currentTransactions) => [
-        ...currentTransactions,
-        transaction,
-      ]);
+    } catch (error) {
+      console.error("Failed to delete transaction:", error);
 
       setToast({
-        message: "Transaction added successfully!",
-        type: "success",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to delete transaction. Please try again.",
+        type: "error",
       });
     }
-
-    setIsTransactionModalOpen(false);
-    setEditingTransaction(null);
-  }
-
-  function handleDeleteTransaction(id: string) {
-    setTransactions((currentTransactions) =>
-      currentTransactions.filter((transaction) => transaction.id !== id),
-    );
-
-    setToast({
-      message: "Transaction deleted successfully!",
-      type: "success",
-    });
   }
 
   function handleEditTransaction(transaction: Transaction) {
@@ -310,7 +370,201 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-full px-4 sm:px-6 lg:px-8 2xl:px-10 px-5 py-7 md:px-8 md:py-10">
+    <>
+      <div className="min-h-screen w-full px-4 sm:px-6 lg:px-8 2xl:px-10 px-5 py-7 md:px-8 md:py-10">
+        {toast && (
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            onClose={handleCloseToast}
+          />
+        )}
+
+        <header className="mb-10 flex flex-col justify-between gap-6 rounded-2xl border border-indigo-900/20 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-900 px-6 py-6 text-white shadow-lg shadow-indigo-950/10 md:flex-row md:items-center">
+          {/* Brand */}
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-2xl font-bold text-white shadow-inner">
+              B
+            </div>
+
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-white">
+                BizTrack
+              </h1>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wider text-indigo-200">
+                Business Finance Management
+              </p>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex flex-wrap items-center gap-3">
+            {selectedBusiness !== "All Businesses" && (
+              <button
+                type="button"
+                onClick={() => setSelectedBusiness("All Businesses")}
+                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+              >
+                ← All Businesses
+              </button>
+            )}
+
+            {businesses.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setIsTransactionModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-950 shadow-md transition hover:bg-indigo-50 active:scale-[0.98] cursor-pointer"
+              >
+                <span className="text-lg leading-none">+</span>
+                Add Transaction
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:border-red-300/40 hover:bg-red-500/20 cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <main>
+          <section className="mb-9 md:mb-11">
+            <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
+              {selectedBusiness === "All Businesses"
+                ? "Monthly Overview"
+                : `Monthly ${
+                    businesses.find(
+                      (business) => business.id === selectedBusiness,
+                    )?.name ?? "Business"
+                  } Overview`}
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Your business performance at a glance.
+            </p>
+
+            <div className="mt-5 mb-6 w-full">
+              <MonthSelector
+                selectedMonth={selectedMonth}
+                onPreviousMonth={handlePreviousMonth}
+                onNextMonth={handleNextMonth}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              <SummaryCard
+                title="Monthly Income"
+                amount={monthlyIncome}
+                type="income"
+              />
+
+              <SummaryCard
+                title="Monthly Expenses"
+                amount={monthlyExpenses}
+                type="expense"
+              />
+
+              <SummaryCard
+                title="Net Profit / Loss"
+                amount={monthlyProfit}
+                type="profit"
+              />
+            </div>
+
+            <div className="mt-6">
+              <IncomeExpenseChart data={chartData} />
+            </div>
+          </section>
+
+          <section className="mb-9 md:mb-11">
+            <div className="mb-6">
+              <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
+                Your Businesses
+              </h2>
+
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                Select a business to view its finances.
+              </p>
+            </div>
+
+            {businesses.length > 0 ? (
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                {businesses.map((business) => (
+                  <BusinessCard
+                    key={business.id}
+                    name={business.name}
+                    description={business.description ?? ""}
+                    onClick={() => setSelectedBusiness(business.id)}
+                    isSelected={selectedBusiness === business.id}
+                  />
+                ))}
+
+                <AddBusinessCard onClick={() => setIsBusinessModalOpen(true)} />
+              </div>
+            ) : (
+              <EmptyBusinessState
+                onAddBusiness={() => setIsBusinessModalOpen(true)}
+              />
+            )}
+          </section>
+
+          <section className="mb-9 md:mb-11">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
+                Recent Transactions
+              </h2>
+
+              <TransactionSortMenu
+                selectedSort={selectedSort}
+                onSortChange={setSelectedSort}
+              />
+            </div>
+
+            <p className="mb-6 mt-2 text-sm leading-relaxed text-slate-500">
+              Your latest business transactions.
+            </p>
+
+            <TransactionFilters
+              searchTerm={searchTerm}
+              onSearchChange={setSearchTerm}
+              selectedType={selectedType}
+              onTypeChange={setSelectedType}
+              selectedCategory={selectedCategory}
+              onCategoryChange={setSelectedCategory}
+              onClear={handleClearFilters}
+            />
+
+            <TransactionList
+              transactions={sortedTransactions}
+              businesses={businesses}
+              onDelete={handleDeleteTransaction}
+              onEdit={handleEditTransaction}
+            />
+          </section>
+        </main>
+
+        <AddBusinessModal
+          isOpen={isBusinessModalOpen}
+          onClose={() => setIsBusinessModalOpen(false)}
+          onSave={handleSaveBusiness}
+        />
+
+        <AddTransactionModal
+          key={editingTransaction?.id ?? "new-transaction"}
+          isOpen={isTransactionModalOpen}
+          onClose={() => {
+            setIsTransactionModalOpen(false);
+            setEditingTransaction(null);
+          }}
+          onSave={handleSaveTransaction}
+          businesses={businesses}
+          editingTransaction={editingTransaction}
+        />
+      </div>
+
       {toast && (
         <Toast
           message={toast.message}
@@ -318,190 +572,7 @@ function App() {
           onClose={handleCloseToast}
         />
       )}
-
-      <header className="mb-10 flex flex-col justify-between gap-6 rounded-2xl border border-indigo-900/20 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-900 px-6 py-6 text-white shadow-lg shadow-indigo-950/10 md:flex-row md:items-center">
-        {/* Brand */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-2xl font-bold text-white shadow-inner">
-            B
-          </div>
-
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white">
-              BizTrack
-            </h1>
-            <p className="mt-1 text-xs font-medium uppercase tracking-wider text-indigo-200">
-              Business Finance Management
-            </p>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-3">
-          {selectedBusiness !== "All Businesses" && (
-            <button
-              type="button"
-              onClick={() => setSelectedBusiness("All Businesses")}
-              className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
-            >
-              ← All Businesses
-            </button>
-          )}
-
-          {businesses.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setIsTransactionModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-950 shadow-md transition hover:bg-indigo-50 active:scale-[0.98] cursor-pointer"
-            >
-              <span className="text-lg leading-none">+</span>
-              Add Transaction
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:border-red-300/40 hover:bg-red-500/20 cursor-pointer"
-          >
-            Sign Out
-          </button>
-        </div>
-      </header>
-
-      <main>
-        <section className="mb-9 md:mb-11">
-          <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
-            {selectedBusiness === "All Businesses"
-              ? "Monthly Overview"
-              : `Monthly ${
-                  businesses.find(
-                    (business) => business.id === selectedBusiness,
-                  )?.name ?? "Business"
-                } Overview`}
-          </h2>
-
-          <p className="mt-2 text-sm leading-relaxed text-slate-500">
-            Your business performance at a glance.
-          </p>
-
-          <div className="mt-5 mb-6 w-full">
-            <MonthSelector
-              selectedMonth={selectedMonth}
-              onPreviousMonth={handlePreviousMonth}
-              onNextMonth={handleNextMonth}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <SummaryCard
-              title="Monthly Income"
-              amount={monthlyIncome}
-              type="income"
-            />
-
-            <SummaryCard
-              title="Monthly Expenses"
-              amount={monthlyExpenses}
-              type="expense"
-            />
-
-            <SummaryCard
-              title="Net Profit / Loss"
-              amount={monthlyProfit}
-              type="profit"
-            />
-          </div>
-
-          <div className="mt-6">
-            <IncomeExpenseChart data={chartData} />
-          </div>
-        </section>
-
-        <section className="mb-9 md:mb-11">
-          <div className="mb-6">
-            <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
-              Your Businesses
-            </h2>
-
-            <p className="mt-2 text-sm leading-relaxed text-slate-500">
-              Select a business to view its finances.
-            </p>
-          </div>
-
-          {businesses.length > 0 ? (
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              {businesses.map((business) => (
-                <BusinessCard
-                  key={business.id}
-                  name={business.name}
-                  description={business.description ?? ""}
-                  onClick={() => setSelectedBusiness(business.id)}
-                  isSelected={selectedBusiness === business.id}
-                />
-              ))}
-
-              <AddBusinessCard onClick={() => setIsBusinessModalOpen(true)} />
-            </div>
-          ) : (
-            <EmptyBusinessState
-              onAddBusiness={() => setIsBusinessModalOpen(true)}
-            />
-          )}
-        </section>
-
-        <section className="mb-9 md:mb-11">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h2 className="text-[22px] font-bold tracking-tight text-gray-800">
-              Recent Transactions
-            </h2>
-
-            <TransactionSortMenu
-              selectedSort={selectedSort}
-              onSortChange={setSelectedSort}
-            />
-          </div>
-
-          <p className="mb-6 mt-2 text-sm leading-relaxed text-slate-500">
-            Your latest business transactions.
-          </p>
-
-          <TransactionFilters
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            selectedType={selectedType}
-            onTypeChange={setSelectedType}
-            selectedCategory={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-            onClear={handleClearFilters}
-          />
-
-          <TransactionList
-            transactions={sortedTransactions}
-            onDelete={handleDeleteTransaction}
-            onEdit={handleEditTransaction}
-          />
-        </section>
-      </main>
-
-      <AddBusinessModal
-        isOpen={isBusinessModalOpen}
-        onClose={() => setIsBusinessModalOpen(false)}
-        onSave={handleSaveBusiness}
-      />
-
-      <AddTransactionModal
-        key={editingTransaction?.id ?? "new-transaction"}
-        isOpen={isTransactionModalOpen}
-        onClose={() => {
-          setIsTransactionModalOpen(false);
-          setEditingTransaction(null);
-        }}
-        onSave={handleSaveTransaction}
-        businesses={businesses}
-        editingTransaction={editingTransaction}
-      />
-    </div>
+    </>
   );
 }
 

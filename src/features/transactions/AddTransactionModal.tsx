@@ -10,7 +10,7 @@ import type { Business } from "../../types/business";
 type AddTransactionModalProps = {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (transaction: Transaction) => void;
+  onSave: (transaction: Transaction) => Promise<void>;
   businesses: Business[];
   editingTransaction?: Transaction | null;
 };
@@ -60,7 +60,7 @@ function AddTransactionModal({
   );
 
   const selectedBusiness = businesses.find(
-    (business) => business.id === businessId,
+    (business) => business.id === (businessId || businesses[0]?.id),
   );
 
   function handleClose() {
@@ -74,12 +74,18 @@ function AddTransactionModal({
     onClose();
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const transaction: Transaction = {
-      id: editingTransaction?.id ?? crypto.randomUUID(),
-      business_id: businessId,
+    const selectedBusinessId = businessId || businesses[0]?.id;
+
+    if (!selectedBusinessId) {
+      return;
+    }
+
+    const transaction = {
+      ...(editingTransaction ? { id: editingTransaction.id } : {}),
+      business_id: selectedBusinessId,
       type,
       amount: Number(amount),
       category,
@@ -87,8 +93,12 @@ function AddTransactionModal({
       description: description.trim(),
     };
 
-    onSave(transaction);
-    handleClose();
+    try {
+      await onSave(transaction as Transaction);
+      handleClose();
+    } catch {
+      // Keep the modal open if saving fails.
+    }
   }
 
   return (
@@ -112,7 +122,7 @@ function AddTransactionModal({
           <select
             id="transaction-business"
             name="business"
-            value={businessId}
+            value={businessId || businesses[0]?.id || ""}
             onChange={(event) => setBusinessId(event.target.value)}
             required
             className={`${fieldClassName} cursor-pointer`}
