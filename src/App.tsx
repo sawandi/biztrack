@@ -10,12 +10,13 @@ import MonthSelector from "./components/MonthSelector";
 import TransactionFilters from "./components/TransactionFilters";
 import TransactionSortMenu from "./components/TransactionSortMenu";
 import IncomeExpenseChart from "./components/IncomeExpenseChart";
-import AddBusinessModal from "./features/businesses/BusinessModal";
+import AddBusinessModal from "./features/businesses/AddBusinessModal";
 import EmptyBusinessState from "./components/EmptyBusinessState";
 import AddBusinessCard from "./components/AddBusinessCard";
 import LoadingScreen from "./components/LoadingScreen";
 import ProfileDropdown from "./components/ProfileDropdown";
 import Toast, { type ToastType } from "./components/Toast";
+import DeleteBusinessModal from "./features/businesses/DeleteBusinessModal";
 import type { NewBusiness } from "./types/business";
 import type {
   Transaction,
@@ -35,6 +36,8 @@ import { getPreviousMonth, getNextMonth } from "./utils/dateUtils";
 import {
   getBusinesses,
   addBusiness,
+  updateBusiness,
+  deleteBusiness,
 } from "./features/businesses/businessService";
 import {
   getTransactions,
@@ -57,6 +60,12 @@ function App() {
   const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<Transaction | null>(null);
+  const [editingBusiness, setEditingBusiness] = useState<Business | null>(null);
+  const [businessToDelete, setBusinessToDelete] = useState<Business | null>(
+    null,
+  );
+
+  const [isDeletingBusiness, setIsDeletingBusiness] = useState(false);
 
   const [selectedBusiness, setSelectedBusiness] = useState<
     string | "All Businesses"
@@ -266,31 +275,98 @@ function App() {
 
   async function handleSaveBusiness(newBusiness: NewBusiness) {
     try {
-      const createdBusiness = await addBusiness(newBusiness);
+      if (editingBusiness) {
+        // Update existing business
+        const updatedBusiness = await updateBusiness(
+          editingBusiness.id,
+          newBusiness,
+        );
 
-      setBusinesses((currentBusinesses) => [
-        ...currentBusinesses,
-        createdBusiness,
-      ]);
+        setBusinesses((currentBusinesses) =>
+          currentBusinesses.map((business) =>
+            business.id === updatedBusiness.id ? updatedBusiness : business,
+          ),
+        );
 
-      setSelectedBusiness(createdBusiness.id);
+        setToast({
+          message: "Business updated successfully!",
+          type: "success",
+        });
+      } else {
+        // Add new business
+        const createdBusiness = await addBusiness(newBusiness);
 
-      setToast({
-        message: "Business added successfully!",
-        type: "success",
-      });
+        setBusinesses((currentBusinesses) => [
+          ...currentBusinesses,
+          createdBusiness,
+        ]);
+
+        setSelectedBusiness(createdBusiness.id);
+
+        setToast({
+          message: "Business added successfully!",
+          type: "success",
+        });
+      }
 
       setIsBusinessModalOpen(false);
+      setEditingBusiness(null);
     } catch (error) {
-      console.error("Failed to add business:", error);
+      console.error("Failed to save business:", error);
 
       setToast({
         message:
           error instanceof Error
             ? error.message
-            : "Failed to add business. Please try again.",
+            : "Failed to save business. Please try again.",
         type: "error",
       });
+
+      throw error;
+    }
+  }
+
+  async function handleDeleteBusiness() {
+    if (!businessToDelete || isDeletingBusiness) return;
+
+    setIsDeletingBusiness(true);
+
+    try {
+      await deleteBusiness(businessToDelete.id);
+
+      setBusinesses((currentBusinesses) =>
+        currentBusinesses.filter(
+          (business) => business.id !== businessToDelete.id,
+        ),
+      );
+
+      if (selectedBusiness === businessToDelete.id) {
+        setSelectedBusiness("All Businesses");
+      }
+
+      setToast({
+        message: "Business deleted successfully!",
+        type: "success",
+      });
+
+      setBusinessToDelete(null);
+    } catch (error) {
+      console.error("Failed to delete business:", error);
+
+      const errorMessage = error instanceof Error ? error.message : "";
+
+      const hasTransactions =
+        errorMessage.includes("foreign key constraint") ||
+        errorMessage.includes("violates foreign key");
+
+      setToast({
+        message: hasTransactions
+          ? "This business has existing transactions. Delete or move those transactions before deleting the business."
+          : errorMessage || "Failed to delete business. Please try again.",
+        type: "error",
+      });
+    } finally {
+      setIsDeletingBusiness(false);
     }
   }
 
@@ -450,7 +526,7 @@ function App() {
               <button
                 type="button"
                 onClick={() => setSelectedBusiness("All Businesses")}
-                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
+                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 cursor-pointer"
               >
                 ← All Businesses
               </button>
@@ -543,6 +619,13 @@ function App() {
                     name={business.name}
                     description={business.description ?? ""}
                     onClick={() => setSelectedBusiness(business.id)}
+                    onEdit={() => {
+                      setEditingBusiness(business);
+                      setIsBusinessModalOpen(true);
+                    }}
+                    onDelete={() => {
+                      setBusinessToDelete(business);
+                    }}
                     isSelected={selectedBusiness === business.id}
                   />
                 ))}
@@ -592,9 +675,22 @@ function App() {
         </main>
 
         <AddBusinessModal
+          key={editingBusiness?.id ?? "new-business"}
           isOpen={isBusinessModalOpen}
-          onClose={() => setIsBusinessModalOpen(false)}
+          onClose={() => {
+            setIsBusinessModalOpen(false);
+            setEditingBusiness(null);
+          }}
           onSave={handleSaveBusiness}
+          editingBusiness={editingBusiness}
+        />
+
+        <DeleteBusinessModal
+          isOpen={businessToDelete !== null}
+          businessName={businessToDelete?.name ?? ""}
+          onClose={() => setBusinessToDelete(null)}
+          onConfirm={handleDeleteBusiness}
+          isDeleting={isDeletingBusiness}
         />
 
         <AddTransactionModal

@@ -46,3 +46,36 @@ export async function addBusiness(
 
   return data;
 }
+
+export async function updateBusiness(
+  id: string,
+  updates: NewBusiness,
+): Promise<Business> {
+  const { data, error } = await supabase
+    .from("businesses")
+    .update({
+      name: updates.name,
+      description: updates.description,
+      currency: updates.currency,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}
+
+export async function deleteBusiness(id: string): Promise<void> {
+  const { error } = await supabase
+    .from("businesses")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
