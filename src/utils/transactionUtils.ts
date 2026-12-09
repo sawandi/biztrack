@@ -31,3 +31,16 @@ export function calculateProfit(
 ): number {
   return income - expenses
 }
+
+export function calculateProfitChange(
+  currentProfit: number,
+  previousProfit: number,
+): number | null {
+  if (previousProfit === 0) {
+    return null;
+  }
+
+  return (
+    ((currentProfit - previousProfit) / Math.abs(previousProfit)) * 100
+  );
+}

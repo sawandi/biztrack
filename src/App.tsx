@@ -31,6 +31,7 @@ import {
   calculateIncome,
   calculateExpenses,
   calculateProfit,
+  calculateProfitChange,
 } from "./utils/transactionUtils";
 import { getPreviousMonth, getNextMonth } from "./utils/dateUtils";
 import {
@@ -175,11 +176,38 @@ function App() {
     }
   });
 
-  const monthlyIncome = calculateIncome(filteredTransactions);
+  // Calculate selected month's financial summary
+  const monthlyIncome = calculateIncome(monthlyTransactions);
 
-  const monthlyExpenses = calculateExpenses(filteredTransactions);
+  const monthlyExpenses = calculateExpenses(monthlyTransactions);
 
   const monthlyProfit = calculateProfit(monthlyIncome, monthlyExpenses);
+
+  // Get the previous calendar month
+  const previousMonth = getPreviousMonth(currentMonth);
+
+  const previousMonthTransactions = getMonthlyTransactions(
+    businessTransactions,
+    previousMonth,
+  );
+
+  // Calculate previous month's profit/loss
+  const previousMonthIncome = calculateIncome(previousMonthTransactions);
+
+  const previousMonthExpenses = calculateExpenses(previousMonthTransactions);
+
+  const previousMonthProfit = calculateProfit(
+    previousMonthIncome,
+    previousMonthExpenses,
+  );
+
+  const profitChangePercentage = calculateProfitChange(
+    monthlyProfit,
+    previousMonthProfit,
+  );
+
+  const isProfitImproved = monthlyProfit > previousMonthProfit;
+  const isProfitUnchanged = monthlyProfit === previousMonthProfit;
 
   useEffect(() => {
     let isActive = true;
@@ -592,6 +620,10 @@ function App() {
                 title="Net Profit / Loss"
                 amount={monthlyProfit}
                 type="profit"
+                showComparison={selectedBusiness !== 'All Businesses'}
+                profitChangePercentage={profitChangePercentage}
+                isProfitUnchanged={isProfitUnchanged}
+                isProfitImproved={isProfitImproved}
               />
             </div>
 
