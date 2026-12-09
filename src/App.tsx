@@ -14,6 +14,7 @@ import AddBusinessModal from "./features/businesses/BusinessModal";
 import EmptyBusinessState from "./components/EmptyBusinessState";
 import AddBusinessCard from "./components/AddBusinessCard";
 import LoadingScreen from "./components/LoadingScreen";
+import ProfileDropdown from "./components/ProfileDropdown";
 import Toast, { type ToastType } from "./components/Toast";
 import type { NewBusiness } from "./types/business";
 import type {
@@ -23,6 +24,7 @@ import type {
   TransactionSortOption,
 } from "./types/transactions";
 import type { Business } from "./types/business";
+import type { Profile } from "./types/profiles";
 import {
   getMonthlyTransactions,
   calculateIncome,
@@ -40,6 +42,7 @@ import {
   updateTransaction,
   deleteTransaction,
 } from "./features/transactions/transactionService";
+import { getProfile } from "./features/profiles/profileService";
 import "./App.css";
 
 function App() {
@@ -48,6 +51,7 @@ function App() {
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
 
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [isBusinessModalOpen, setIsBusinessModalOpen] = useState(false);
@@ -196,6 +200,7 @@ function App() {
       } else {
         setBusinesses([]);
         setTransactions([]);
+        setProfile(null);
         setIsDashboardLoading(false);
       }
     });
@@ -212,14 +217,19 @@ function App() {
     let isActive = true;
 
     async function fetchDashboardData() {
+      if (!session?.user?.id) {
+        return;
+      }
+
       const minimumLoadingTime = new Promise((resolve) => {
         setTimeout(resolve, 800);
       });
 
       try {
-        const [businessData, transactionData] = await Promise.all([
+        const [businessData, transactionData, profileData] = await Promise.all([
           getBusinesses(),
           getTransactions(),
+          getProfile(session?.user.id),
         ]);
 
         await minimumLoadingTime;
@@ -227,6 +237,7 @@ function App() {
         if (isActive) {
           setBusinesses(businessData);
           setTransactions(transactionData);
+          setProfile(profileData);
         }
       } catch (error) {
         await minimumLoadingTime;
@@ -424,6 +435,12 @@ function App() {
               <p className="mt-1 text-xs font-medium uppercase tracking-wider text-indigo-200">
                 Business Finance Management
               </p>
+
+              {profile?.full_name && (
+                <p className="mt-2 text-sm font-medium text-white">
+                  Welcome {profile.full_name}
+                </p>
+              )}
             </div>
           </div>
 
@@ -450,13 +467,11 @@ function App() {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:border-red-300/40 hover:bg-red-500/20 cursor-pointer"
-            >
-              Sign Out
-            </button>
+            <ProfileDropdown
+              profile={profile}
+              email={session.user.email}
+              onSignOut={handleSignOut}
+            />
           </div>
         </header>
 
