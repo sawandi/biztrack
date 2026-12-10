@@ -33,7 +33,7 @@ import {
   calculateProfit,
   calculateProfitChange,
 } from "./utils/transactionUtils";
-import { getPreviousMonth, getNextMonth } from "./utils/dateUtils";
+import { getPreviousMonth } from "./utils/dateUtils";
 import {
   getBusinesses,
   addBusiness,
@@ -47,6 +47,7 @@ import {
   deleteTransaction,
 } from "./features/transactions/transactionService";
 import { getProfile } from "./features/profiles/profileService";
+import { useMonthNavigation } from "./hooks/useMonthNavigation";
 import "./App.css";
 
 /**
@@ -92,10 +93,6 @@ function App() {
     TransactionCategory | "all"
   >("all");
 
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    return new Date().toISOString().slice(0, 7);
-  });
-
   const [selectedSort, setSelectedSort] =
     useState<TransactionSortOption>("newest");
 
@@ -105,22 +102,10 @@ function App() {
     type: ToastType;
   } | null>(null);
 
-  // Keep the selected month as the current dashboard reporting month.
+  const { selectedMonth, handlePreviousMonth, handleNextMonth } =
+    useMonthNavigation();
+
   const currentMonth = selectedMonth;
-
-  /**
-   * Navigates to the previous calendar month.
-   */
-  const handlePreviousMonth = () => {
-    setSelectedMonth((previousMonth) => getPreviousMonth(previousMonth));
-  };
-
-  /**
-   * Navigates to the next calendar month.
-   */
-  const handleNextMonth = () => {
-    setSelectedMonth((previousMonth) => getNextMonth(previousMonth));
-  };
 
   // Get transactions for the selected business or all businesses.
   const businessTransactions =
