@@ -49,7 +49,17 @@ import {
 import { getProfile } from "./features/profiles/profileService";
 import "./App.css";
 
+/**
+ * Main application component for BizTrack.
+ *
+ * Manages authentication, dashboard data, business and transaction
+ * operations, and the state used by the dashboard.
+ *
+ * Displays the authentication screen when the user is signed out
+ * and the financial dashboard when the user is authenticated.
+ */
 function App() {
+  // Authentication and dashboard data
   const [session, setSession] = useState<Session | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isDashboardLoading, setIsDashboardLoading] = useState(true);
@@ -89,21 +99,30 @@ function App() {
   const [selectedSort, setSelectedSort] =
     useState<TransactionSortOption>("newest");
 
+  // Dashboard notification state
   const [toast, setToast] = useState<{
     message: string;
     type: ToastType;
   } | null>(null);
 
+  // Keep the selected month as the current dashboard reporting month.
   const currentMonth = selectedMonth;
 
+  /**
+   * Navigates to the previous calendar month.
+   */
   const handlePreviousMonth = () => {
     setSelectedMonth((previousMonth) => getPreviousMonth(previousMonth));
   };
 
+  /**
+   * Navigates to the next calendar month.
+   */
   const handleNextMonth = () => {
     setSelectedMonth((previousMonth) => getNextMonth(previousMonth));
   };
 
+  // Get transactions for the selected business or all businesses.
   const businessTransactions =
     selectedBusiness === "All Businesses"
       ? transactions
@@ -111,6 +130,7 @@ function App() {
           (transaction) => transaction.business_id === selectedBusiness,
         );
 
+  // Restrict the selected business's transactions to the selected month.
   const monthlyTransactions = getMonthlyTransactions(
     businessTransactions,
     currentMonth,
@@ -124,6 +144,7 @@ function App() {
     0,
   ).getDate();
 
+  // Prepare daily income and expense totals for the monthly chart.
   const chartData = Array.from({ length: daysInMonth }, (_, index) => {
     const day = index + 1;
 
@@ -143,6 +164,7 @@ function App() {
     };
   });
 
+  // Apply the search, transaction type, and category filters.
   const filteredTransactions = monthlyTransactions.filter((transaction) => {
     const matchesSearch = transaction.description
       .toLowerCase()
@@ -157,6 +179,7 @@ function App() {
     return matchesSearch && matchesType && matchesCategory;
   });
 
+  // Sort the filtered transactions using the selected sorting option.
   const sortedTransactions = [...filteredTransactions].sort((a, b) => {
     switch (selectedSort) {
       case "newest":
@@ -209,6 +232,13 @@ function App() {
   const isProfitImproved = monthlyProfit > previousMonthProfit;
   const isProfitUnchanged = monthlyProfit === previousMonthProfit;
 
+  /**
+   * Initializes the user's authentication session and listens
+   * for authentication state changes.
+   *
+   * Clears user-specific dashboard data when the user signs out
+   * and unsubscribes from the authentication listener on cleanup.
+   */
   useEffect(() => {
     let isActive = true;
 
@@ -225,6 +255,7 @@ function App() {
       setIsAuthLoading(false);
     }
 
+    // Retrieve the existing session when the application starts.
     initializeAuth();
 
     const {
@@ -248,6 +279,14 @@ function App() {
     };
   }, []);
 
+  /**
+   * Loads the authenticated user's dashboard data.
+   *
+   * Fetches businesses, transactions, and profile information
+   * concurrently and updates the dashboard after successful loading.
+   *
+   * Prevents state updates if the component is no longer active.
+   */
   useEffect(() => {
     if (!session) return;
 
@@ -257,12 +296,13 @@ function App() {
       if (!session?.user?.id) {
         return;
       }
-
+      // Maintain a minimum loading duration to avoid a brief loading-screen flash.
       const minimumLoadingTime = new Promise((resolve) => {
         setTimeout(resolve, 800);
       });
 
       try {
+        // Fetch all required dashboard data concurrently.
         const [businessData, transactionData, profileData] = await Promise.all([
           getBusinesses(),
           getTransactions(),
@@ -301,6 +341,12 @@ function App() {
     };
   }, [session]);
 
+  /**
+   * Creates a new business or updates an existing business.
+   *
+   * Updates the local business list after the database operation
+   * succeeds and displays the corresponding notification.
+   */
   async function handleSaveBusiness(newBusiness: NewBusiness) {
     try {
       if (editingBusiness) {
@@ -354,6 +400,13 @@ function App() {
     }
   }
 
+  /**
+   * Deletes the selected business.
+   *
+   * Prevents deletion while another deletion is in progress.
+   * The database also prevents deletion when the business has
+   * existing transactions.
+   */
   async function handleDeleteBusiness() {
     if (!businessToDelete || isDeletingBusiness) return;
 
@@ -398,6 +451,12 @@ function App() {
     }
   }
 
+  /**
+   * Creates a new transaction or updates an existing transaction.
+   *
+   * Synchronizes the local transaction list with the database
+   * and displays the operation result.
+   */
   async function handleSaveTransaction(
     transaction: Transaction,
   ): Promise<void> {
@@ -452,6 +511,12 @@ function App() {
     }
   }
 
+  /**
+   * Deletes a transaction from the database.
+   *
+   * Updates the dashboard transaction list only after
+   * the deletion succeeds.
+   */
   async function handleDeleteTransaction(id: string): Promise<void> {
     try {
       // Delete the transaction from Supabase
@@ -479,21 +544,34 @@ function App() {
     }
   }
 
+  /**
+   * Opens the transaction modal with the selected transaction
+   * loaded for editing.
+   */
   function handleEditTransaction(transaction: Transaction) {
     setEditingTransaction(transaction);
     setIsTransactionModalOpen(true);
   }
 
+  /**
+   * Resets all transaction filters to their default values.
+   */
   function handleClearFilters() {
     setSearchTerm("");
     setSelectedType("all");
     setSelectedCategory("all");
   }
 
+  /**
+   * Dismisses the current notification.
+   */
   function handleCloseToast() {
     setToast(null);
   }
 
+  /**
+   * Signs out the currently authenticated user through Supabase.
+   */
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
 
@@ -502,14 +580,17 @@ function App() {
     }
   }
 
+  // Show a loading screen while the authentication session is being checked.
   if (isAuthLoading) {
     return <LoadingScreen />;
   }
 
+  // Display the authentication screen when no user is signed in.
   if (!session) {
     return <Auth />;
   }
 
+  // Wait until the authenticated user's dashboard data is loaded.
   if (isDashboardLoading) {
     return <LoadingScreen />;
   }
@@ -620,7 +701,7 @@ function App() {
                 title="Net Profit / Loss"
                 amount={monthlyProfit}
                 type="profit"
-                showComparison={selectedBusiness !== 'All Businesses'}
+                showComparison={selectedBusiness !== "All Businesses"}
                 profitChangePercentage={profitChangePercentage}
                 isProfitUnchanged={isProfitUnchanged}
                 isProfitImproved={isProfitImproved}

@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
+/**
+ * Handles user authentication through email and password
+ * or Google OAuth.
+ *
+ * Provides login and registration forms, validates user input,
+ * and displays authentication success or error messages.
+ */
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [formData, setFormData] = useState({
@@ -14,6 +21,16 @@ export default function Auth() {
     type: "" as "success" | "error" | "",
   });
 
+  /**
+   * Handles user login and account registration.
+   *
+   * For registration, validates the user's name, email, password,
+   * and password confirmation before creating an account.
+   *
+   * For login, authenticates the user using their email and password.
+   *
+   * Updates the message state to display authentication results.
+   */
   async function handleAuth() {
     setMessage({
       text: "",
@@ -65,7 +82,7 @@ export default function Auth() {
         type: "success",
       });
     } else {
-      // Email format validation
+      // Validate the email format before sending the registration request.
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
       if (!emailRegex.test(formData.email.trim())) {
@@ -76,6 +93,8 @@ export default function Auth() {
         return;
       }
 
+      // Store the user's full name in authentication metadata.
+      // This information can be used when creating the user's profile.
       const { error } = await supabase.auth.signUp({
         email: formData.email.trim(),
         password: formData.password,
@@ -107,6 +126,14 @@ export default function Auth() {
     }
   }
 
+  /**
+   * Initiates Google OAuth authentication through Supabase.
+   *
+   * Redirects the user back to the application's current origin
+   * after the authentication process.
+   *
+   * Updates the message state if the authentication request fails.
+   */
   async function handleGoogleSignIn() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
