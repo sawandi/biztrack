@@ -18,8 +18,8 @@ function TransactionSortMenu({
   }[] = [
     { value: "newest", label: "Newest First" },
     { value: "oldest", label: "Oldest First" },
-    { value: "highest", label: "Highest Amount" },
-    { value: "lowest", label: "Lowest Amount" },
+    { value: "highest", label: "Largest Transaction First" },
+    { value: "lowest", label: "Smallest Transaction First" },
   ];
 
   const selectedLabel =
