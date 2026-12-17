@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { TransactionSortOption } from "../types/transactions";
 
 type TransactionSortMenuProps = {
@@ -11,6 +11,7 @@ function TransactionSortMenu({
   onSortChange,
 }: TransactionSortMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const sortOptions: {
     value: TransactionSortOption;
@@ -26,13 +27,30 @@ function TransactionSortMenu({
     sortOptions.find((option) => option.value === selectedSort)?.label ??
     "Newest First";
 
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   function handleSortChange(value: TransactionSortOption) {
     onSortChange(value);
     setIsOpen(false);
   }
 
   return (
-    <div className="relative">
+    <div ref={dropdownRef} className="relative">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -81,7 +99,7 @@ function TransactionSortMenu({
               key={option.value}
               type="button"
               onClick={() => handleSortChange(option.value)}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors cursor-pointer ${
                 selectedSort === option.value
                   ? "bg-indigo-50 font-semibold text-indigo-600"
                   : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"

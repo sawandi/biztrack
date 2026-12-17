@@ -28,6 +28,8 @@ import type { Business } from "./types/business";
 import type { Profile } from "./types/profiles";
 import {
   getMonthlyTransactions,
+  filterTransactions,
+  sortTransactions,
   calculateIncome,
   calculateExpenses,
   calculateProfit,
@@ -149,40 +151,19 @@ function App() {
     };
   });
 
-  // Apply the search, transaction type, and category filters.
-  const filteredTransactions = monthlyTransactions.filter((transaction) => {
-    const matchesSearch = transaction.description
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
-
-    const matchesType =
-      selectedType === "all" || transaction.type === selectedType;
-
-    const matchesCategory =
-      selectedCategory === "all" || transaction.category === selectedCategory;
-
-    return matchesSearch && matchesType && matchesCategory;
-  });
+  // Filter monthly transactions using the selected search and filter options.
+  const filteredTransactions = filterTransactions(
+    monthlyTransactions,
+    searchTerm,
+    selectedType,
+    selectedCategory,
+  );
 
   // Sort the filtered transactions using the selected sorting option.
-  const sortedTransactions = [...filteredTransactions].sort((a, b) => {
-    switch (selectedSort) {
-      case "newest":
-        return new Date(b.date).getTime() - new Date(a.date).getTime();
-
-      case "oldest":
-        return new Date(a.date).getTime() - new Date(b.date).getTime();
-
-      case "highest":
-        return b.amount - a.amount;
-
-      case "lowest":
-        return a.amount - b.amount;
-
-      default:
-        return 0;
-    }
-  });
+  const sortedTransactions = sortTransactions(
+    filteredTransactions,
+    selectedSort,
+  );
 
   // Calculate selected month's financial summary
   const monthlyIncome = calculateIncome(monthlyTransactions);
