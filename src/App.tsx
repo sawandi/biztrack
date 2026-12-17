@@ -81,9 +81,8 @@ function App() {
 
   const [isDeletingBusiness, setIsDeletingBusiness] = useState(false);
 
-  const [selectedBusiness, setSelectedBusiness] = useState<
-    string | "All Businesses"
-  >("All Businesses");
+  const [selectedBusiness, setSelectedBusiness] =
+    useState<string>("All Businesses");
 
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -107,8 +106,6 @@ function App() {
   const { selectedMonth, handlePreviousMonth, handleNextMonth } =
     useMonthNavigation();
 
-  const currentMonth = selectedMonth;
-
   // Get transactions for the selected business or all businesses.
   const businessTransactions =
     selectedBusiness === "All Businesses"
@@ -120,10 +117,10 @@ function App() {
   // Restrict the selected business's transactions to the selected month.
   const monthlyTransactions = getMonthlyTransactions(
     businessTransactions,
-    currentMonth,
+    selectedMonth,
   );
 
-  const selectedDate = new Date(`${currentMonth}-01`);
+  const selectedDate = new Date(`${selectedMonth}-01`);
 
   const daysInMonth = new Date(
     selectedDate.getFullYear(),
@@ -136,7 +133,7 @@ function App() {
     const day = index + 1;
 
     const dailyTransactions = monthlyTransactions.filter(
-      (transaction) => new Date(transaction.date).getDate() === day,
+      (transaction) => Number(transaction.date.split("-")[2]) === day,
     );
 
     return {
@@ -173,7 +170,7 @@ function App() {
   const monthlyProfit = calculateProfit(monthlyIncome, monthlyExpenses);
 
   // Get the previous calendar month
-  const previousMonth = getPreviousMonth(currentMonth);
+  const previousMonth = getPreviousMonth(selectedMonth);
 
   const previousMonthTransactions = getMonthlyTransactions(
     businessTransactions,
@@ -563,15 +560,7 @@ function App() {
 
   return (
     <>
-      <div className="min-h-screen w-full px-4 sm:px-6 lg:px-8 2xl:px-10 px-5 py-7 md:px-8 md:py-10">
-        {toast && (
-          <Toast
-            message={toast.message}
-            type={toast.type}
-            onClose={handleCloseToast}
-          />
-        )}
-
+      <div className="min-h-screen w-full px-5 sm:px-6 lg:px-8 2xl:px-10 py-7 md:px-8 md:py-10">
         <header className="mb-10 flex flex-col justify-between gap-6 rounded-2xl border border-indigo-900/20 bg-gradient-to-r from-slate-950 via-indigo-950 to-indigo-900 px-6 py-6 text-white shadow-lg shadow-indigo-950/10 md:flex-row md:items-center">
           {/* Brand */}
           <div className="flex items-center gap-3">
