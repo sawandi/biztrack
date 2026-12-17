@@ -72,7 +72,7 @@ function TransactionFilters({
                 event.target.value as TransactionCategory | "all",
               )
             }
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-indigo-500 cursor-pointer"
           >
             <option value="all">All Categories</option>
             <option value="Sales">Sales</option>
