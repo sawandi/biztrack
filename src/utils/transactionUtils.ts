@@ -1,3 +1,4 @@
+import type { Business } from "../types/business";
 import type {
   Transaction,
   TransactionSortOption,
@@ -139,4 +140,79 @@ export function calculateProfitChange(
   }
 
   return ((currentProfit - previousProfit) / Math.abs(previousProfit)) * 100;
+}
+
+/**
+ * Escapes CSV values so commas, quotes, and line breaks
+ * don't break the exported file.
+ */
+function escapeCsvValue(value: string | number): string {
+  let safeValue = String(value);
+
+  // Prevent spreadsheet formula injection in text fields.
+  if (
+    typeof value === "string" &&
+    /^[\s]*[=+\-@]/.test(value)
+  ) {
+    safeValue = `'${safeValue}`;
+  }
+
+  return `"${safeValue.replace(/"/g, '""')}"`;
+}
+
+/**
+ * Generates and downloads a CSV file containing transactions.
+ */
+export function exportTransactionsToCsv(
+  transactions: Transaction[],
+  businesses: Business[],
+  selectedMonth: string,
+): void {
+  const headers = [
+    "Date",
+    "Business Name",
+    "Currency",
+    "Type",
+    "Category",
+    "Description",
+    "Amount",
+  ];
+
+  const rows = transactions.map((transaction) => {
+    const business = businesses.find(
+      (item) => item.id === transaction.business_id,
+    );
+
+    return [
+      transaction.date,
+      escapeCsvValue(business?.name ?? "Unknown Business"),
+      escapeCsvValue(business?.currency ?? "LKR"),
+      transaction.type,
+      escapeCsvValue(transaction.category),
+      escapeCsvValue(transaction.description || ""),
+      transaction.amount,
+    ];
+  });
+
+  const csvContent = [
+    headers.map(escapeCsvValue).join(","),
+    ...rows.map((row) => row.join(",")),
+  ].join("\r\n");
+
+  // BOM helps Excel recognize UTF-8 characters correctly.
+  const blob = new Blob(["\uFEFF" + csvContent], {
+    type: "text/csv;charset=utf-8;",
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `biztrack-transactions-${selectedMonth}.csv`;
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
 }

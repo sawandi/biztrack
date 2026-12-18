@@ -34,6 +34,7 @@ import {
   calculateExpenses,
   calculateProfit,
   calculateProfitChange,
+  exportTransactionsToCsv,
 } from "./utils/transactionUtils";
 import { getPreviousMonth } from "./utils/dateUtils";
 import {
@@ -713,10 +714,40 @@ function App() {
                 Recent Transactions
               </h2>
 
-              <TransactionSortMenu
-                selectedSort={selectedSort}
-                onSortChange={setSelectedSort}
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportTransactionsToCsv(
+                      sortedTransactions,
+                      businesses,
+                      selectedMonth,
+                    )
+                  }
+                  disabled={sortedTransactions.length === 0}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#263B70] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1D2E59] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="m7 10 5 5 5-5" />
+                    <path d="M12 15V3" />
+                  </svg>
+                  Export CSV
+                </button>
+
+                <TransactionSortMenu
+                  selectedSort={selectedSort}
+                  onSortChange={setSelectedSort}
+                />
+              </div>
             </div>
 
             <p className="mb-6 mt-2 text-sm leading-relaxed text-slate-500">
